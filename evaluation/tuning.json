@@ -1,0 +1,26 @@
+{
+  "phase": "dev",
+  "driver": "process",
+  "node": "22.18.0",
+  "selected_trial": 16,
+  "note": "All numbers are from kit grade-local. In-sample tuning, not out-of-sample validation. Full recorded tool calls retain parameter revisions.",
+  "trials": [
+    { "trial": 1, "net_pnl_lamports": "-1439781218", "coins": 355, "max_drawdown": "0.149650810" },
+    { "trial": 2, "net_pnl_lamports": "-1605566080", "coins": 118, "max_drawdown": "0.163614163" },
+    { "trial": 3, "net_pnl_lamports": "-1155332414", "coins": 261, "max_drawdown": "0.116008553" },
+    { "trial": 4, "net_pnl_lamports": "-1735323821", "coins": 331, "max_drawdown": "0.179418691" },
+    { "trial": 5, "net_pnl_lamports": "-1839708877", "coins": 324, "max_drawdown": "0.234676086" },
+    { "trial": 6, "net_pnl_lamports": "-804409870", "coins": 220, "max_drawdown": "0.154319627" },
+    { "trial": 7, "net_pnl_lamports": "-1360362803", "coins": 218, "max_drawdown": "0.136988345" },
+    { "trial": 8, "net_pnl_lamports": "-2717890840", "coins": 117, "max_drawdown": "0.348095265" },
+    { "trial": 9, "net_pnl_lamports": "-663992514", "coins": 84, "max_drawdown": "0.082854474" },
+    { "trial": 10, "net_pnl_lamports": "-803163495", "coins": 85, "max_drawdown": "0.096694146" },
+    { "trial": 11, "net_pnl_lamports": "-903501011", "coins": 103, "max_drawdown": "0.126398779" },
+    { "trial": 12, "net_pnl_lamports": "-182627923", "coins": 69, "max_drawdown": "0.058676019" },
+    { "trial": 13, "net_pnl_lamports": "-140342453", "coins": 51, "max_drawdown": "0.037506010" },
+    { "trial": 14, "net_pnl_lamports": "-721537390", "coins": 65, "max_drawdown": "0.105514557" },
+    { "trial": 15, "net_pnl_lamports": "-403250809", "coins": 47, "max_drawdown": "0.111350989" },
+    { "trial": 16, "net_pnl_lamports": "199928107", "coins": 34, "max_drawdown": "0.053607144" },
+    { "trial": 17, "net_pnl_lamports": "42285575", "coins": 34, "max_drawdown": "0.061677772" }
+  ]
+}

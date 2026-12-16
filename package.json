@@ -1,0 +1,13 @@
+{
+  "name": "pump-sprint-dec16-momentum",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic graduation-confirmation and momentum paper trader for make.fun",
+  "license": "MIT",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "start": "node main.ts",
+    "test": "node --test tests/trader.test.ts"
+  }
+}
