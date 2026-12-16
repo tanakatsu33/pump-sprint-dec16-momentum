@@ -138,6 +138,45 @@ for (const [label, tokens, cost, slot] of [
   });
 }
 
+test('rejected buy consumes the sole per-mint attempt even after cooldown', async () => {
+  const { s, bot } = await entered();
+  const pending = [...s.pending.values()][0].order;
+  const rejected = batch(212);
+  rejected.fills = [{ client_id: pending.client_id, mint, side: 'buy', status: 'rejected',
+    reason: 'test rejection', decided_slot: 210, slot: 212, quote_lamports: '0',
+    token_amount: '0', fee_lamports: '0', tx_fee_lamports: '0', fee_fallback: false }];
+  s.applyBatch(rejected);
+  assert.deepEqual(await bot.onBatch(s, rejected), []);
+  const later = fixture()[1]; later.slot += 1000; later.seq += 1000;
+  later.events = later.events.map(e => ({ ...e, slot: e.slot + 1000 }));
+  s.applyBatch(later);
+  assert.deepEqual(await bot.onBatch(s, later), []);
+});
+
+test('zero observed fee rate uses hello fallback for the net stop decision', async () => {
+  for (const fallback of [false, true]) {
+    const s = new BotState(hello), bot = buildTrader(settings);
+    for (const b of fixture()) {
+      for (const e of b.events) if (e.event === 'TradeEvent') {
+        // 1 bps is an explicit near-zero fee; zero activates the 95+30 bps fallback.
+        e.fee_basis_points = fallback ? '0' : '1'; e.creator_fee_basis_points = '0';
+      }
+      s.applyBatch(b);
+      s.recordOrders(s.toOrders((await bot.onBatch(s, b)) || []));
+    }
+    const pending = [...s.pending.values()][0].order;
+    const b = batch(213);
+    b.fills = [{ client_id: pending.client_id, mint, side: 'buy', status: 'filled', reason: null,
+      decided_slot: 210, slot: 212, quote_lamports: '86000000', token_amount: '2000000',
+      fee_lamports: '0', tx_fee_lamports: '105000', fee_fallback: fallback }];
+    b.account.positions = [{ mint, token_amount: '2000000', cost_lamports: '86000000' }];
+    s.applyBatch(b);
+    const orders = (await bot.onBatch(s, b)) || [];
+    assert.equal(orders.length, fallback ? 1 : 0);
+    if (fallback) assert.equal(orders[0].side, 'sell');
+  }
+});
+
 test('wire hello/batch/reply/done produces byte-identical output on repeated input', async () => {
   const messages = [hello, ...fixture(), { type: 'done', seq: 211, reason: 'end_of_data',
     account: { cash_lamports: '10000000000', positions: [] } }];

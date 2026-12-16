@@ -41,9 +41,10 @@ or forced round trips are used. Orders below 0.01 SOL are not sent. Failed openi
 orders consume the coin's one allowed attempt rather than inducing retry churn.
 
 Exit estimates use the latest marked constant-product reserves, cap gross proceeds
-by real quote reserves, deduct observed protocol plus creator fee bps with integer
-rounding, deduct the sell transaction fee, and include paid opening/failed-order
-transaction fees in cost basis. Exits take priority over new entries. A pending
+by real quote reserves, and round protocol and creator fees upward separately.
+As in the harness, a zero observed protocol rate activates both fallback rates
+from `hello`; it does not mean a free trade. Estimates deduct the sell transaction
+fee and include paid opening/failed-order transaction fees in cost basis. Exits take priority over new entries. A pending
 sell is never duplicated; an exit remains latched and is retried after failure.
 Sells use 10,000 bps slippage to avoid a stale stop remaining unexecuted; this
 accepts severe gap risk. Buys allow 700 bps slippage and face two-slot latency.

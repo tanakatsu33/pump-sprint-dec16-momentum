@@ -2,7 +2,7 @@ import type { Bot, BotState, Batch, OrderInput } from './vendor/makefun-bot.ts';
 import type { Settings } from './params.ts';
 
 type Observation = { slot: number; price: number; volume: number; buy: boolean; user: string };
-type Journal = { tape: Observation[]; attempts: number; nextEntry: number; feeBps: bigint;
+type Journal = { tape: Observation[]; attempts: number; nextEntry: number; feeBps: bigint; creatorFeeBps: bigint;
   creator: string; creatorBought: number; creatorSold: boolean }; 
 type TradePlan = { opened: number; graduation: boolean; closing: boolean; txPaid: bigint };
 const SOL = 1_000_000_000;
@@ -14,7 +14,7 @@ export function buildTrader(p: Settings): Bot {
   function journal(mint: string): Journal {
     let j = journals.get(mint);
     if (!j) {
-      j = { tape: [], attempts: 0, nextEntry: 0, feeBps: 125n,
+      j = { tape: [], attempts: 0, nextEntry: 0, feeBps: 95n, creatorFeeBps: 30n,
         creator: '', creatorBought: 0, creatorSold: false };
       journals.set(mint, j);
     }
@@ -32,7 +32,10 @@ export function buildTrader(p: Settings): Bot {
           if (event.is_buy) j.creatorBought += Number(event.quote_amount) / SOL;
           else j.creatorSold = true;
         }
-        j.feeBps = BigInt(event.fee_basis_points) + BigInt(event.creator_fee_basis_points);
+        // Match harness feesFor(): zero protocol bps means both rates fall back.
+        const observed = BigInt(event.fee_basis_points) > 0n;
+        j.feeBps = BigInt(observed ? event.fee_basis_points : s.hello.fees.protocol_bps_fallback);
+        j.creatorFeeBps = BigInt(observed ? event.creator_fee_basis_points : s.hello.fees.creator_bps_fallback);
         j.tape.push({ slot: event.slot,
           price: Number(event.virtual_quote_reserves) / Number(event.virtual_token_reserves),
           volume: Number(event.quote_amount) / SOL, buy: event.is_buy, user: event.user });
@@ -72,7 +75,9 @@ export function buildTrader(p: Settings): Bot {
         if (vt + position.token_amount === 0n) continue;
         let gross = position.token_amount * vq / (vt + position.token_amount);
         if (gross > rq) gross = rq;
-        const value = gross - (gross * journal(mint).feeBps + 9999n) / 10000n - tx;
+        const j = journal(mint);
+        const value = gross - (gross * j.feeBps + 9999n) / 10000n
+          - (gross * j.creatorFeeBps + 9999n) / 10000n - tx;
         const basis = position.cost_lamports + plan.txPaid;
         const profit = plan.graduation ? p.graduationProfit : p.scalpProfit;
         const stop = plan.graduation ? p.graduationStop : p.scalpStop;
