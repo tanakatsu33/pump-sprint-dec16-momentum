@@ -25,8 +25,8 @@ function fixture(reserve = 5) {
   const create = { event: 'CreateEvent', mint, creator: 'creator', slot: 0,
     virtual_quote_reserves: '30000000000', virtual_token_reserves: '1000000000',
     real_token_reserves: '793100000' } as ChainEvent;
-  const ticks = [0, 0.02, 0.05].map((up, i) => ({
-    event: 'TradeEvent', mint, slot: 200 + i * 5, is_buy: true,
+  const ticks = [0, 0.07, 0.14, 0.21, 0.28, 0.35].map((up, i) => ({
+    event: 'TradeEvent', mint, slot: 200 + i * 2, is_buy: true,
     user: `buyer${i}`, quote_amount: '500000000', sol_amount: '500000000',
     virtual_quote_reserves: String(Math.floor((30 + reserve) * (1 + up) * 1e9)),
     virtual_token_reserves: '1000000000', real_quote_reserves: String(Math.floor(reserve * 1e9)),
@@ -58,21 +58,33 @@ test('momentum entry reserves cash, obeys reserve cap, never duplicates pending 
   assert.deepEqual(await bot.onBatch(s, b), []);
 });
 
-test('graduation route requires the same confirmed tape; middle reserves are avoided', async () => {
-  assert.equal((await entered(45)).inputs.length, 1);
-  assert.equal((await entered(20)).inputs.length, 0);
+test('graduation starts at 55 SOL; scalp ends at 6 SOL; middle reserves are avoided', async () => {
+  for (const reserve of [1.5, 6, 55, 84]) assert.equal((await entered(reserve)).inputs.length, 1);
+  for (const reserve of [1.49, 6.01, 20, 54.99, 84.01]) assert.equal((await entered(reserve)).inputs.length, 0);
 });
 
-test('cash and wallet-concentration filters reject uneconomic entries', async () => {
-  for (const mode of ['cash', 'concentration', 'creator-selling']) {
+test('graduation door is independent of scalp rise, age, creator and concentration', async () => {
+  const s = new BotState(hello), bot = buildTrader(settings);
+  const batches = fixture(60);
+  batches[0].events[0].slot = 205;
+  for (const e of batches[1].events) if (e.event === 'TradeEvent') {
+    e.virtual_quote_reserves = '90000000000'; // Flat price: not a scalp.
+    if (e.user === 'buyer0') { e.user = 'creator'; e.quote_amount = '10000000000'; }
+  }
+  for (const b of batches) {
+    s.applyBatch(b);
+    const orders = (await bot.onBatch(s, b)) || [];
+    if (b.slot === 210) assert.equal(orders.length, 1);
+  }
+});
+
+test('cash and scalp wallet-concentration filters reject uneconomic entries', async () => {
+  for (const mode of ['cash', 'concentration']) {
     const s = new BotState(hello), bot = buildTrader(settings);
     for (const b of fixture()) {
       if (mode === 'cash') b.account.cash_lamports = '10000000';
       if (mode === 'concentration') {
         for (const e of b.events) if (e.event === 'TradeEvent') e.user = 'one-wallet';
-      }
-      if (mode === 'creator-selling' && b.slot === 210) {
-        b.events.unshift({ ...b.events[0], is_buy: false, user: 'creator' } as ChainEvent);
       }
       s.applyBatch(b);
       assert.deepEqual(await bot.onBatch(s, b), [], mode);
@@ -111,8 +123,8 @@ test('four pending buys permit exactly one additional position, then block the s
 
 for (const [label, tokens, cost, slot] of [
   ['take profit', '20000000', '100000000', 213],
-  ['stop loss', '2000000', '100000000', 213],
-  ['maximum holding time', '2000000', '70000000', 513],
+  ['stop loss', '2000000', '150000000', 213],
+  ['maximum holding time', '2000000', '100000000', 363],
 ] as const) {
   test(`${label}: sell whole position and retry failed exits`, async () => {
     const { s, bot } = await entered();
@@ -167,9 +179,9 @@ test('zero observed fee rate uses hello fallback for the net stop decision', asy
     const pending = [...s.pending.values()][0].order;
     const b = batch(213);
     b.fills = [{ client_id: pending.client_id, mint, side: 'buy', status: 'filled', reason: null,
-      decided_slot: 210, slot: 212, quote_lamports: '86000000', token_amount: '2000000',
+      decided_slot: 210, slot: 212, quote_lamports: '106000000', token_amount: '2000000',
       fee_lamports: '0', tx_fee_lamports: '105000', fee_fallback: fallback }];
-    b.account.positions = [{ mint, token_amount: '2000000', cost_lamports: '86000000' }];
+    b.account.positions = [{ mint, token_amount: '2000000', cost_lamports: '106000000' }];
     s.applyBatch(b);
     const orders = (await bot.onBatch(s, b)) || [];
     assert.equal(orders.length, fallback ? 1 : 0);

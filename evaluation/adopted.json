@@ -1,0 +1,66 @@
+{
+  "purpose": "User-directed adoption of historical independent doors; fresh local evaluation, no make.fun submission",
+  "driver": "process",
+  "node": "22.18.0",
+  "dataset_sha256": "b661ceee26070f1f07eced009b43dda699e1e96d40a6724c7e72273b1e3715a9",
+  "amount_unit": "lamports",
+  "notes": [
+    "Condensed from fresh grade-local --worktree --json and grade-local --worktree --stress --stress-jobs 2 --json output.",
+    "Dev action hash and every stress PnL exactly match the independent historical doors alternative in review.json. No further parameter search was needed.",
+    "The initial stress attempt timed out after four completed copies. The complete rerun below supersedes it.",
+    "Snapshot hash below predates README, STRATEGY and this evaluation record; production source and tests have the hashes listed below.",
+    "review.json, dev.json and stress.json are historical records. Their retained/reverted decisions do not describe the current adoption.",
+    "2x fees is same-action cost sensitivity, not a new strategy replay with doubled fees.",
+    "Synthetic stress continuity limitations motivated user-directed adoption despite worse stress. This is not proof of unseen-window expected value or prize eligibility."
+  ],
+  "source_sha256": {
+    "params.ts": "94b8390a182a36bf6565587ae60865ff170def4aac620f36b64bdb73b51a5a6d",
+    "strategy.ts": "d4fefa08eb144b1dffe903a3f8ec5d4f7312a922cddb239714a03f3c667e0923",
+    "tests/trader.test.ts": "b371f5540a95b2087105e998a61b1e2c0da32a33ecf461e8ee7022e34f7c7588"
+  },
+  "dev_only_run": {
+    "snapshot_sha256": "a396c955cd344f8295dabea1d369235b769a65846d4e23a5037c4b1673e0eddc",
+    "result_sha256": "0cf88530ddec33c7ba0dcaf495c3ef08992867ee26f896b5cb0c2b0144ecd03a"
+  },
+  "completed_stress_run": {
+    "snapshot_sha256": "c57484bd4cbad55d12c418c07b07821e740722c83529d1a119c42a15cd509136",
+    "result_sha256": "94eb0c11342e75011ac7ae28517abd6c62abd619aef5ca4356aebfb08da8d466"
+  },
+  "adopted": {
+    "window_slots": 30,
+    "shared": { "min_buyers": 6, "latest_trade_buy": true, "max_reserve_sol": 84 },
+    "graduation": { "min_reserve_sol": 55, "min_net_flow_sol": 2, "min_price_to_window_high": 0.95, "target_sol": 0.5, "profit": 0.30, "stop": 0.12, "hold_slots": 300 },
+    "scalp": { "min_reserve_sol": 1.5, "max_reserve_sol": 6, "min_rise": 0.30, "max_rise": 1.50, "min_net_flow_sol": 0.5, "max_wallet_buy_share": 0.60, "target_sol": 0.25, "profit": 0.20, "stop": 0.12, "hold_slots": 150 },
+    "net_pnl_lamports": "834722705",
+    "qualifying_mints": 59,
+    "fills": 118,
+    "round_trips": 59,
+    "rejected_orders": 6,
+    "failed_transactions": 0,
+    "max_drawdown": "0.052202164",
+    "net_pnl_2x_fees_lamports": "505708864",
+    "bootstrap90_low_lamports": "-374718360",
+    "bootstrap90_high_lamports": "1946707422",
+    "top3_share_of_positive_gains": 0.303274750993263,
+    "net_without_top3_lamports": "260559907",
+    "dev_constraints_compliant": true,
+    "valid": true,
+    "two_run_action_log_determinism": true,
+    "l1_reproduced": true,
+    "action_log_sha256": "92c3bc38960ac94acb69b6c3c55f81bd00bbd10d934f9042f6f546c5c0c4bc8e",
+    "unit_tests_passed": 12,
+    "stress": {
+      "m": 20,
+      "failed": 0,
+      "median_lamports": "-393694370",
+      "p10_lamports": "-1754339294",
+      "p90_lamports": "249951741",
+      "below_zero": 16,
+      "dev_rank": 20,
+      "pnl_lamports_in_copy_order": ["-257304614", "-212276139", "231634314", "-775049860", "337789571", "-390073155", "-1754339294", "-974417884", "740689345", "-1120144406", "-1161204835", "-393694370", "-218977229", "-1781829057", "-145494534", "-519875047", "249951741", "-751330863", "-329113551", "-862909236"],
+      "warnings": ["the dev score is above 90% of the rebuilt copies of the dev window", "half or more of the rebuilt copies lost money"]
+    },
+    "prize_eligible": false,
+    "eligibility_reasons": ["no_transcripts", "cost_unpriced"]
+  }
+}

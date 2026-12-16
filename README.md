@@ -4,84 +4,70 @@
 [![rank](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-dec-16-46375911/tanakatsu33/pump-sprint-dec16-momentum/rank.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-16-46375911)
 [![reward](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-dec-16-46375911/tanakatsu33/pump-sprint-dec16-momentum/reward.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-16-46375911)
 
-A deterministic TypeScript paper trader combining confirmed momentum on graduation-approaching bonding curves with smaller low-reserve momentum scalps. Both routes use fee-aware full-position profit, loss, and holding-time exits rather than frequent low-edge churn.
+A deterministic TypeScript paper trader with independent graduation-approach and low-reserve momentum entry doors, and fee-aware full-position exits.
 
 Built by **tanakatsu33** for [Pump.fun 6H Paper Sprint (Dec 16)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-16-46375911). Paper money only; no real transactions, keys, dependencies, network access, or installation step.
 
 ## Run it
 
-From this repository, with the supplied kit installed at the following local path:
-
 ```sh
 ~/workspace/tools/node22/bin/node ~/workspace/makefun/pumpdec16-kit/kitdir/cli/makefun.mjs grade-local --kit ~/workspace/makefun/pumpdec16-kit/kitdir --bot . --driver process
 ```
 
-The grader uses committed `HEAD`; add `--worktree` when testing uncommitted edits. Reproduce the robustness check with `--stress --stress-jobs 2`. The bot itself runs as `node main.ts` on Node 22.18+, exchanging `hello`, `batch`, `reply`/`orders`, and `done` over newline-delimited JSON on stdin/stdout.
+The grader uses committed `HEAD`; add `--worktree` for uncommitted edits. Add `--stress --stress-jobs 2` for the 20-copy robustness check (allow ample time). Run tests with:
 
 ```sh
 ~/workspace/tools/node22/bin/node --test tests/trader.test.ts
 ```
 
+The bot runs as `node main.ts` on Node 22.18+, using newline-delimited `hello`, `batch`, `reply`/`orders`, and `done` messages.
+
 ## Adopted parameters
 
 | Setting | Value |
 | --- | --- |
-| Confirmation | 30 slots; ≥3 trades, ≥3 buyers; volume ≥1.5 SOL; net inflow ≥0.5 SOL |
-| Price strength | +4–12%; within 2% of recent high; latest trade is a buy |
-| Creator / wallet filters | Age ≥200 slots; creator has not sold, creator buys ≤2.5 SOL; largest buyer ≤65% |
-| Graduation approach | Real reserve 40–50 SOL (about 77–85% token-curve progress); target 0.5 SOL |
-| Small momentum scalp | Real reserve 2–10 SOL; target 0.25 SOL |
-| Actual order size | Minimum 0.01 SOL; at most 0.95% of real reserve and available cash |
-| Exits, both routes | +50% / −15% net liquidation value; maximum 300 held slots |
+| Shared confirmation | Rolling 30 slots; ≥6 distinct buyers; latest trade is a buy |
+| Graduation approach | Real reserve 55–84 SOL; net inflow ≥2 SOL; price within 5% of window high; target 0.5 SOL |
+| Small momentum scalp | Real reserve 1.5–6 SOL; window price rise +30–150%; net inflow ≥0.5 SOL; largest wallet ≤60% of buy volume; target 0.25 SOL |
+| Graduation exits | +30% / −12% net liquidation value; maximum 300 held slots |
+| Scalp exits | +20% / −12% net liquidation value; maximum 150 held slots |
+| Actual order size | Minimum 0.01 SOL; at most 0.95% of real reserve, target size, and available cash |
 | Position / execution limits | ≤5 held or pending; one entry attempt per coin; buy slippage 700 bps; 2-slot latency |
 
-Actual scalps are normally only 0.019–0.095 SOL because the reserve cap binds. Graduation entries are capped around 0.38–0.475 SOL. Returns at exit include estimated price impact, curve fees, and transaction fees; a stop is not a guaranteed fill price. Replay slots, not wall-clock time, drive every decision.
+The doors are independent: no scalp rise or wallet-share rule gates graduation. Neither door requires the previous strategy's minimum age, creator-history or gross-volume filters. Graduation has no separate price-rise band; scalp has no near-high requirement. The shared 84 SOL reserve ceiling is retained. Actual scalp orders are generally 0.01425–0.057 SOL; graduation orders target 0.5 SOL. Stops include estimated impact, curve fees and transaction fees, but are not guaranteed execution prices. All timing uses replay slots.
 
 ## Local dev results
 
-The original 17-configuration search selected trial 16. A subsequent adversarial review regraded the baseline, compared four alternatives below, and retained the original parameters. The only production change corrects exit fee estimation: zero observed protocol bps activates both `hello` fallback rates, and the two fees are rounded upward separately. The corrected bot was regraded twice on dev (including a fresh 20-copy stress run); its action-log hash and all 20 stress PnLs are identical to the baseline. These are in-sample development results, **not a promise of final profit**.
+The user selected the historical-door reconstruction previously evaluated in the adversarial review, prioritizing the real-window dev result and reduced concentration over the synthetic-copy stress score. A fresh dev run and a complete 20-copy stress run **exactly reproduced the review's dev action hash and all stress PnLs**. No further parameter search was needed. These are in-sample results, **not a promise of final profit**.
 
 | Metric | Result |
 | --- | ---: |
-| Net PnL, all normal fees | **+0.199928107 SOL** |
-| Qualifying round-trip coins, each ≥0.01 SOL bought | **34** (minimum 20) |
-| Filled orders / completed round trips | 68 / 34 |
-| Maximum drawdown | **5.3607144%** (limit 50%) |
-| Net PnL at 2× fees, same-action cost sensitivity | **+0.048310006 SOL** |
-| 90% per-coin bootstrap interval | −0.534966158 to +0.959981954 SOL |
-| Guardrail compliance | Pass |
-| Two-run action-log determinism / L1 replay | Pass / reproduced |
-| Top 3 coins' share of positive gains | **78.2779%** |
-| Net PnL excluding top 3 coins | **−0.472016284 SOL** |
+| Net PnL, normal fees | **+0.834722705 SOL** |
+| Qualifying round-trip coins, each ≥0.01 SOL bought | **59** (minimum 20) |
+| Filled orders / completed round trips | 118 / 59 |
+| Maximum drawdown | **5.2202164%** (limit 50%) |
+| Net PnL at 2× fees, same-action cost sensitivity | **+0.505708864 SOL** |
+| 90% per-coin bootstrap interval | −0.374718360 to +1.946707422 SOL |
+| Dev guardrail compliance / L1 replay | Pass / reproduced |
+| Top 3 coins' share of positive gains | **30.3275%** (previously 78.2779%) |
+| Net PnL excluding top 3 coins | **+0.260559907 SOL** |
 | Stress: rebuilt copies / execution failures | 20 / 0 |
-| Stress: median net PnL | **−0.060751210 SOL** |
-| Stress: 10th / 90th percentile | −0.256308223 / +0.131616938 SOL |
-| Stress: losing copies | **15 / 20** |
-| Stress: copies below the dev score | **18 / 20** |
+| Stress: median net PnL | **−0.393694370 SOL** |
+| Stress: 10th / 90th percentile | −1.754339294 / +0.249951741 SOL |
+| Stress: losing copies | **16 / 20** |
+| Stress: copies below the dev score | **20 / 20** |
 
-**Stress warning:** the kit flags an unusually high dev score relative to its rebuilt copies and losses in at least half the copies. The stress check does not establish guardrail compliance on an unseen final window. The original full baseline reports remain in [evaluation/dev.json](evaluation/dev.json) and [evaluation/stress.json](evaluation/stress.json); [evaluation/review.json](evaluation/review.json) records the corrected-source hashes, regrade results, and both strategies' 20 stress PnLs.
+**Selection rationale and limits:** rebuilt stress copies disrupt temporal continuity, so their relevance to momentum on a real six-hour window is limited; they are not treated as the sole selection criterion. The adopted configuration improves dev profit, fee cushion and diversification compared with the previous +0.199928107 SOL configuration. This is a user-directed trade-off, not proof of higher unseen-window expected value. Stress still exposes substantial downside: its median and p10 are worse than the previous configuration (−0.060751210 and −0.256308223 SOL). The kit warns that dev exceeds 90% of copies and at least half lose money. Neither final profit nor final guardrail compliance is guaranteed.
 
-### Adversarial comparison (all amounts in SOL)
+[evaluation/adopted.json](evaluation/adopted.json) records the fresh runs and source hashes. [evaluation/review.json](evaluation/review.json) is the **historical** review, whose revert/retained decisions are superseded by this adoption; [evaluation/dev.json](evaluation/dev.json) and [evaluation/stress.json](evaluation/stress.json) also describe the **previous baseline**, not current results. The original 17-trial search remains in [evaluation/tuning.json](evaluation/tuning.json).
 
-| Variant | Dev PnL | Qualifying coins | Max DD | 2× fees | Top-3 gain share | Stress median / losses |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| **Retained parameters + fee fix** | **+0.199928107** | **34** | **5.3607%** | **+0.048310006** | **78.28%** | **−0.060751210 / 15 of 20** |
-| Graduation size 0.25 instead of 0.5 | +0.062117449 | 34 | 3.7561% | −0.045884497 | 73.77% | Not run: worse dev PnL |
-| Graduation band 40–60, size 0.35 | +0.080556603 | 37 | 5.2982% | −0.076700605 | 63.33% | Not run: worse dev PnL |
-| Current entries, yesterday-style exits | +0.156431990 | 34 | 4.1074% | +0.005991243 | 72.12% | Not run: worse dev PnL |
-| Yesterday-style independent doors + exits | +0.834722705 | 59 | 5.2202% | +0.505708864 | 30.33% | −0.393694370 / 16 of 20 |
+See [STRATEGY.md](STRATEGY.md) for design, accounting and development history. Deterministic protocol/risk/exit tests cover reserve boundaries, independent doors, rejected-entry limits and fallback fee handling. `vendor/makefun-bot.ts` remains the unmodified kit SDK.
 
-Yesterday-style doors were reconstructed in the same 30-slot window: graduation reserve ≥55, net inflow ≥2, buyers ≥6, within 5% of high; scalp reserve 1.5–6, rise +30–150%, buyers ≥6, net inflow ≥0.5, largest buyer ≤60%. Legacy scalp rise/age/creator filters were not imposed on the graduation door. Existing last-buy, 84 SOL reserve ceiling, sizing and execution controls were retained; this is not yesterday's exact source or dataset. Exits were +30%/+20%, −12%, 300/150 slots. It exceeded the +0.5205 comparison target **on dev only**, but its stress p10 was −1.754339294 SOL (p90 +0.249951741), with dev above all 20 copies. Both stress comparisons had zero execution failures. This large robustness regression outweighed its better dev score and concentration, so it was reverted.
-
-Size reduction and entrance diversification lowered concentration but degraded dev profit and the fee cushion; they were also reverted. One attempt per coin was already enforced, including failed or rejected opens; allowing repeat entries would not diversify coins. **Concentration remains unresolved**, and the retained bot still does not reach +0.5205 SOL. Its negative stress median and 75% loss rate are not evidence of a robust edge. The reserve-band search itself used dev data, so selection bias and overfitting are material risks. Do not interpret positive dev PnL or green guardrails as prize eligibility or readiness for real-money trading.
-
-See [STRATEGY.md](STRATEGY.md) for design, accounting, assumptions, and tuning history, and [evaluation/tuning.json](evaluation/tuning.json) for the original 17 trials. Eleven deterministic protocol/risk/exit tests pass, including new rejected-entry-limit and zero-observed-fee stop regressions. Held plus pending buys remain capped at five; buys are at most 0.95% of decision-time real reserves, with the harness enforcing its own execution-time cap. `vendor/makefun-bot.ts` is the kit SDK, verified byte-for-byte unchanged.
-
-The process driver is unisolated and uses local Node 22.18.0; server grading uses its pinned Docker runtime. Local result hashes can differ due to runtime/image metadata. These performance runs do not include build transcripts or priced authorship. A later competition submission must attach the full recorded build session and instructions. **This repository was published to GitHub, but was not submitted to make.fun.**
+Local grading uses the unisolated process driver on Node 22.18.0; server grading uses its pinned Docker runtime. Runtime metadata can change report hashes. These runs have no build transcripts or priced authorship and report `prize_eligible: false` (`no_transcripts`, `cost_unpriced`); positive performance is not a submission-readiness verdict. A future submission needs the complete recorded build session and instructions. **Published to GitHub only; not submitted to make.fun.**
 
 ## License
 
-MIT, including the SPDX identifier and full license text in [LICENSE](LICENSE).
+MIT; see [LICENSE](LICENSE).
 
 ---
 

@@ -102,7 +102,7 @@ export function buildTrader(p: Settings): Bot {
         if (tape.length === 0) continue;
         const last = tape[tape.length - 1];
         if (!last.buy) continue;
-        let volume = 0, net = 0, high = 0, count = 0;
+        let volume = 0, net = 0, high = 0;
         const buyers = new Set<string>();
         const boughtBy = new Map<string, number>();
         let bought = 0;
@@ -111,7 +111,6 @@ export function buildTrader(p: Settings): Bot {
           volume += obs.volume;
           net += obs.buy ? obs.volume : -obs.volume;
           high = Math.max(high, obs.price);
-          count++;
           if (obs.buy) {
             buyers.add(obs.user);
             bought += obs.volume;
@@ -119,17 +118,12 @@ export function buildTrader(p: Settings): Bot {
           }
         }
         const rise = last.price / tape[0].price - 1;
-        const graduationZone = reserve >= p.graduationReserve && reserve <= p.maxGraduationReserve
-          && net >= p.graduationFlow
-          && rise >= p.graduationRise && rise <= p.graduationMaxRise;
-        const age = c.created_slot === null ? -1 : b.slot - c.created_slot;
-        const young = age >= p.minAge && age <= p.scalpMaxAge;
+        // Independent historical doors: scalp rise/concentration must not gate graduation.
+        const graduation = reserve >= p.graduationReserve && net >= p.graduationFlow
+          && buyers.size >= p.minBuyers && last.price >= high * p.graduationHighRatio;
         const dispersed = Math.max(0, ...boughtBy.values()) <= bought * p.maxBuyerShare;
-        const confirmed = young && !j.creatorSold && j.creatorBought <= p.maxCreatorBuy && dispersed
-          && count >= p.minTrades && buyers.size >= p.minBuyers && last.price >= high * 0.98
-          && volume >= p.minVolume && net >= p.minNetFlow && rise >= p.minRise && rise <= p.maxRise;
-        const graduation = graduationZone && confirmed;
-        const scalp = reserve <= p.maxScalpReserve && confirmed;
+        const scalp = reserve <= p.maxScalpReserve && buyers.size >= p.minBuyers
+          && net >= p.minNetFlow && rise >= p.minRise && rise <= p.maxRise && dispersed;
         if (!graduation && !scalp) continue;
         candidates.push({ mint, graduation, score: (graduation ? 2 : 0) + net / (1 + volume) + rise });
       }
