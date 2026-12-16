@@ -39,7 +39,7 @@ Actual scalps are normally only 0.019–0.095 SOL because the reserve cap binds.
 
 ## Local dev results
 
-Seventeen sequential configurations were graded; trial 16 was selected and restored after trial 17 underperformed. The committed implementation was then graded again, independently reproducing the same action-log hash. These are in-sample development results, **not a promise of final profit**.
+The original 17-configuration search selected trial 16. A subsequent adversarial review regraded the baseline, compared four alternatives below, and retained the original parameters. The only production change corrects exit fee estimation: zero observed protocol bps activates both `hello` fallback rates, and the two fees are rounded upward separately. The corrected bot was regraded twice on dev (including a fresh 20-copy stress run); its action-log hash and all 20 stress PnLs are identical to the baseline. These are in-sample development results, **not a promise of final profit**.
 
 | Metric | Result |
 | --- | ---: |
@@ -59,11 +59,23 @@ Seventeen sequential configurations were graded; trial 16 was selected and resto
 | Stress: losing copies | **15 / 20** |
 | Stress: copies below the dev score | **18 / 20** |
 
-**Stress warning:** the kit flags an unusually high dev score relative to its rebuilt copies and losses in at least half the copies. The stress check does not establish guardrail compliance on an unseen final window. Its full output is in [evaluation/stress.json](evaluation/stress.json).
+**Stress warning:** the kit flags an unusually high dev score relative to its rebuilt copies and losses in at least half the copies. The stress check does not establish guardrail compliance on an unseen final window. The original full baseline reports remain in [evaluation/dev.json](evaluation/dev.json) and [evaluation/stress.json](evaluation/stress.json); [evaluation/review.json](evaluation/review.json) records the corrected-source hashes, regrade results, and both strategies' 20 stress PnLs.
 
-The +0.5205 SOL comparison target was **not reached**. The result depends heavily on a few winners; stress has a negative median and a 75% loss rate. The reserve-band search itself used dev data, so selection bias and overfitting are material risks. Do not interpret positive dev PnL or green guardrails as prize eligibility or readiness for real-money trading.
+### Adversarial comparison (all amounts in SOL)
 
-See [STRATEGY.md](STRATEGY.md) for original design, accounting, assumptions, and tuning history, [evaluation/tuning.json](evaluation/tuning.json) for all 17 trials, and [evaluation/dev.json](evaluation/dev.json) for the committed-code grader report. Nine deterministic protocol/risk/exit tests pass. `vendor/makefun-bot.ts` is the kit SDK, copied byte-for-byte; the strategy was written from scratch in this build session.
+| Variant | Dev PnL | Qualifying coins | Max DD | 2× fees | Top-3 gain share | Stress median / losses |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| **Retained parameters + fee fix** | **+0.199928107** | **34** | **5.3607%** | **+0.048310006** | **78.28%** | **−0.060751210 / 15 of 20** |
+| Graduation size 0.25 instead of 0.5 | +0.062117449 | 34 | 3.7561% | −0.045884497 | 73.77% | Not run: worse dev PnL |
+| Graduation band 40–60, size 0.35 | +0.080556603 | 37 | 5.2982% | −0.076700605 | 63.33% | Not run: worse dev PnL |
+| Current entries, yesterday-style exits | +0.156431990 | 34 | 4.1074% | +0.005991243 | 72.12% | Not run: worse dev PnL |
+| Yesterday-style independent doors + exits | +0.834722705 | 59 | 5.2202% | +0.505708864 | 30.33% | −0.393694370 / 16 of 20 |
+
+Yesterday-style doors were reconstructed in the same 30-slot window: graduation reserve ≥55, net inflow ≥2, buyers ≥6, within 5% of high; scalp reserve 1.5–6, rise +30–150%, buyers ≥6, net inflow ≥0.5, largest buyer ≤60%. Legacy scalp rise/age/creator filters were not imposed on the graduation door. Existing last-buy, 84 SOL reserve ceiling, sizing and execution controls were retained; this is not yesterday's exact source or dataset. Exits were +30%/+20%, −12%, 300/150 slots. It exceeded the +0.5205 comparison target **on dev only**, but its stress p10 was −1.754339294 SOL (p90 +0.249951741), with dev above all 20 copies. Both stress comparisons had zero execution failures. This large robustness regression outweighed its better dev score and concentration, so it was reverted.
+
+Size reduction and entrance diversification lowered concentration but degraded dev profit and the fee cushion; they were also reverted. One attempt per coin was already enforced, including failed or rejected opens; allowing repeat entries would not diversify coins. **Concentration remains unresolved**, and the retained bot still does not reach +0.5205 SOL. Its negative stress median and 75% loss rate are not evidence of a robust edge. The reserve-band search itself used dev data, so selection bias and overfitting are material risks. Do not interpret positive dev PnL or green guardrails as prize eligibility or readiness for real-money trading.
+
+See [STRATEGY.md](STRATEGY.md) for design, accounting, assumptions, and tuning history, and [evaluation/tuning.json](evaluation/tuning.json) for the original 17 trials. Eleven deterministic protocol/risk/exit tests pass, including new rejected-entry-limit and zero-observed-fee stop regressions. Held plus pending buys remain capped at five; buys are at most 0.95% of decision-time real reserves, with the harness enforcing its own execution-time cap. `vendor/makefun-bot.ts` is the kit SDK, verified byte-for-byte unchanged.
 
 The process driver is unisolated and uses local Node 22.18.0; server grading uses its pinned Docker runtime. Local result hashes can differ due to runtime/image metadata. These performance runs do not include build transcripts or priced authorship. A later competition submission must attach the full recorded build session and instructions. **This repository was published to GitHub, but was not submitted to make.fun.**
 

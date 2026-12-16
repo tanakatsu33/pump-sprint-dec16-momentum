@@ -1,0 +1,97 @@
+{
+  "purpose": "Adversarial pre-submission review; grade-local process driver, Node 22.18.0; no make.fun submission",
+  "dataset_sha256": "b661ceee26070f1f07eced009b43dda699e1e96d40a6724c7e72273b1e3715a9",
+  "amount_unit": "lamports",
+  "notes": [
+    "Condensed directly from grade-local JSON; complete original baseline reports remain in dev.json and stress.json.",
+    "All listed grades passed two-run action-log determinism, L1 replay, and dev scorer constraints.",
+    "Historical doors are reconstructed from the user's thresholds in the same 30-slot window, not a replay of yesterday's bot or dataset. Current last-buy, 84 SOL reserve ceiling, sizing, latency, one-attempt and execution controls were retained. Legacy age/creator/volume filters were not imposed on the historical doors.",
+    "Balanced-size was graded twice with the same snapshot and results, not counted as two different configurations.",
+    "Only baseline and historical doors received 20-copy stress comparisons. Lower-dev-PnL alternatives were rejected before stress.",
+    "The final fee fix retained all baseline thresholds. Its dev action hash and all 20 stress PnLs exactly match the original baseline. Concentration and negative stress median remain unresolved.",
+    "The final stress snapshot predates the two new regression tests; production main.ts, params.ts and strategy.ts are the final versions. Tests do not run inside the bot."
+  ],
+  "final_source_sha256": {
+    "strategy.ts": "d3c5a6cce77b6e1bed3612e581c5477f9ddcbe40391a56800f9c271e0d7e726c",
+    "params.ts": "28dd5a2578d223c19d2e891a76db4e6f3e050a4cb8f0bf3fe06ba578b2b14a90",
+    "tests/trader.test.ts": "53416a6a7e7b0f97b0089abc27b19b36113eeb8d9832c3444cb10a299e185d49"
+  },
+  "alternatives": [
+    {
+      "name": "baseline rerun",
+      "snapshot_sha256": "dea7ea763bfd1f93ebd1e1e5b7c2bb5503a4c7a4715f40e10037ffde995a7f26",
+      "net_pnl_lamports": "199928107", "qualifying_mints": 34,
+      "max_drawdown": "0.053607144", "net_pnl_2x_fees_lamports": "48310006",
+      "top3_share_of_positive_gains": 0.7827789721206063,
+      "action_log_sha256": "1c8d95b3afa760b008bcfd9d945e276c15b3be9c97147c0beb1d1fda4164f748"
+    },
+    {
+      "name": "graduation target reduced from 0.5 to 0.25 SOL; all other baseline parameters retained",
+      "snapshot_sha256": "01727b73bc37dcf352dd744f36c2bdda2f105244d132ff5a09c93f097e298fe8",
+      "net_pnl_lamports": "62117449", "qualifying_mints": 34,
+      "max_drawdown": "0.037560919", "net_pnl_2x_fees_lamports": "-45884497",
+      "top3_share_of_positive_gains": 0.7376642642147636,
+      "action_log_sha256": "a7c98225c9905e216adde46d8b7345a53d8c41c8b934edf398bf74b7dc40ec59",
+      "decision": "reverted: worse dev PnL and negative doubled-fee result"
+    },
+    {
+      "name": "graduation reserve band 40-60 SOL, target 0.35 SOL; otherwise baseline",
+      "snapshot_sha256": "93e1bac77fdf3073dd6ec64cca31eb7f721fb65a846da815edf2716e21cf2ab8",
+      "net_pnl_lamports": "80556603", "qualifying_mints": 37,
+      "max_drawdown": "0.052981883", "net_pnl_2x_fees_lamports": "-76700605",
+      "top3_share_of_positive_gains": 0.633284760406512,
+      "action_log_sha256": "9158144e7d7d52ee10b8de9d192eca76aafc6e887900fc92cf4096b95b271018",
+      "decision": "reverted: concentration improved, but worse dev PnL and negative doubled-fee result"
+    },
+    {
+      "name": "baseline entries and sizes, historical exits +30/+20%, -12%, 300/150 slots; corrected fee estimator",
+      "snapshot_sha256": "6e225470ec7ad577731137d0498f54a3f17c6a88e1f25736bad1aea9f26a0aa5",
+      "net_pnl_lamports": "156431990", "qualifying_mints": 34,
+      "max_drawdown": "0.041074434", "net_pnl_2x_fees_lamports": "5991243",
+      "top3_share_of_positive_gains": 0.72120991581418,
+      "action_log_sha256": "c07c463f6e86b442304ff3408f0bc2db3a592d1bfb6c4340913585404d41a7d2",
+      "decision": "reverted: lower dev PnL and doubled-fee cushion"
+    },
+    {
+      "name": "independent historical graduation and scalp doors with historical exits",
+      "snapshot_sha256": "467ad93d791414b2ff6698c287c055e4a287be4e98c82ade2a147349bd56ac27",
+      "net_pnl_lamports": "834722705", "qualifying_mints": 59,
+      "max_drawdown": "0.052202164", "net_pnl_2x_fees_lamports": "505708864",
+      "top3_share_of_positive_gains": 0.303274750993263,
+      "net_without_top3_lamports": "260559907",
+      "action_log_sha256": "92c3bc38960ac94acb69b6c3c55f81bd00bbd10d934f9042f6f546c5c0c4bc8e",
+      "stress": {
+        "m": 20, "failed": 0, "median_lamports": "-393694370",
+        "p10_lamports": "-1754339294", "p90_lamports": "249951741",
+        "below_zero": 16, "dev_rank": 20,
+        "pnl_lamports_in_copy_order": ["-257304614", "-212276139", "231634314", "-775049860", "337789571", "-390073155", "-1754339294", "-974417884", "740689345", "-1120144406", "-1161204835", "-393694370", "-218977229", "-1781829057", "-145494534", "-519875047", "249951741", "-751330863", "-329113551", "-862909236"]
+      },
+      "decision": "reverted: stronger dev and diversification, but much worse stress median and downside; dev exceeded all 20 rebuilt copies"
+    }
+  ],
+  "adopted": {
+    "change": "Match harness fallback fee selection and separately round protocol/creator fees; add zero-fee stop and rejected-entry-limit regression tests. No parameter changes.",
+    "snapshot_sha256": "1601ef07314e7994b63f5028c0292d625443ddcd588b2671988dee2632842f66",
+    "net_pnl_lamports": "199928107", "qualifying_mints": 34,
+    "fills": 68, "round_trips": 34, "max_drawdown": "0.053607144",
+    "net_pnl_2x_fees_lamports": "48310006",
+    "bootstrap90_low_lamports": "-534966158", "bootstrap90_high_lamports": "959981954",
+    "top3_share_of_positive_gains": 0.7827789721206063,
+    "net_without_top3_lamports": "-472016284",
+    "dev_constraints_compliant": true, "two_run_determinism": true, "l1_reproduced": true,
+    "action_log_sha256": "1c8d95b3afa760b008bcfd9d945e276c15b3be9c97147c0beb1d1fda4164f748",
+    "unit_tests_passed": 11,
+    "stress": {
+      "m": 20, "failed": 0, "median_lamports": "-60751210",
+      "p10_lamports": "-256308223", "p90_lamports": "131616938",
+      "below_zero": 15, "dev_rank": 18,
+      "pnl_lamports_in_copy_order": ["-7772125", "-16710433", "-60751210", "414776228", "222056877", "-89658296", "-190748892", "-152296628", "-144313963", "-395857184", "-52623070", "-23082813", "26918977", "-111727459", "-186453457", "-256308223", "26549847", "131616938", "-25452209", "-91727463"]
+    },
+    "risk_review": {
+      "position_cap": "min(5, hello cap), held and pending buys counted",
+      "buy_size": "min(target, 95% of SDK 1%-reserve allowance, free cash minus tx); minimum 10000000 lamports",
+      "per_mint": "one attempted entry, including rejected entries",
+      "qualification_scope": "dev only; neither 20 qualifying mints nor 50% maximum drawdown is guaranteed on an unseen final window"
+    }
+  }
+}

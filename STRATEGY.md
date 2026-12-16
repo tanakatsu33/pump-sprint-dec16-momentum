@@ -79,9 +79,32 @@ The top three dev coins account for 78.2779% of positive gains; removing them
 leaves -0.472016284 SOL. The kit warns about dev optimism and the high loss rate.
 This is not robust out-of-sample evidence of an edge.
 
-All intermediate results are
-summarized in `evaluation/tuning.json`. The positive dev score is below the user's
-+0.5205 SOL comparison target. Reserve-band selection used this very dev window;
+The original intermediate results are summarized in `evaluation/tuning.json`.
+A later adversarial review compared four alternatives; see the README comparison
+table and `evaluation/review.json` for exact values and source/action hashes.
+Reducing the graduation target to 0.25 SOL lowered concentration to 73.77% but
+reduced dev PnL to +0.062117449 SOL. Widening its reserve band to 40–60 SOL and
+sizing at 0.35 SOL lowered concentration to 63.33% but returned +0.080556603 SOL.
+Both went negative at doubled fees. Historical exits on existing entries returned
++0.156431990 SOL. These lower-PnL revisions were reverted without stress runs.
+
+Reconstructing the user's historical independent doors in the same 30-slot window
+returned +0.834722705 SOL, 59 qualifying coins, 5.2202164% DD, +0.505708864 SOL
+at doubled fees and 30.3275% top-three concentration. But its 20-copy stress median
+was -0.393694370 SOL, p10 -1.754339294 SOL and p90 +0.249951741 SOL; 16 copies
+lost money, none failed execution, and dev exceeded all 20. This is a substantially
+worse robustness result than the retained strategy, so the historical doors were
+also reverted despite exceeding the comparison target on dev.
+
+The retained production change corrects zero-rate fallback fee selection and
+separate fee rounding to match the harness. A fresh grade-local dev and 20-copy
+stress run reproduced the original dev action hash and all 20 original stress
+PnLs exactly. Two regression tests were added (11 tests total): rejected buys
+cannot bypass the per-mint attempt limit, and zero observed protocol bps must
+activate fallback fees when deciding a stop. No entry, size, or exit thresholds
+changed. Concentration is still unresolved, not improved by the accounting fix.
+
+The retained positive dev score is below the user's +0.5205 SOL comparison target. Reserve-band selection used this very dev window;
 this is in-sample selection and can overfit. High concentration and stress losses
 must not be hidden. A positive development score does not forecast the unseen
 six-hour final or guarantee any prize. Do not use this paper bot with real funds.
