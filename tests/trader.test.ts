@@ -89,6 +89,26 @@ test('open-position cap includes in-flight commitments', async () => {
   }
 });
 
+test('four pending buys permit exactly one additional position, then block the sixth', async () => {
+  const s = new BotState(hello), bot = buildTrader(settings);
+  s.recordOrders(s.toOrders(['2', '3', '4', '5'].map(char => ({
+    side: 'buy', mint: char.repeat(32), quote_lamports: 10_000_000n, max_slippage_bps: 700,
+  }))));
+  for (const b of fixture()) {
+    s.applyBatch(b);
+    const orders = (await bot.onBatch(s, b)) || [];
+    s.recordOrders(s.toOrders(orders));
+  }
+  assert.equal(s.committedPositionCount(), 5);
+  const another = fixture().map(b => ({ ...b,
+    events: b.events.map(e => ({ ...e, mint: '6'.repeat(32) })),
+  }));
+  for (const b of another) {
+    s.applyBatch(b);
+    assert.deepEqual(await bot.onBatch(s, b), []);
+  }
+});
+
 for (const [label, tokens, cost, slot] of [
   ['take profit', '20000000', '100000000', 213],
   ['stop loss', '2000000', '100000000', 213],

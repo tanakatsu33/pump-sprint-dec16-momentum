@@ -71,7 +71,14 @@ milestones (SOL; DD is a percent):
 | **16 (selected)** | **+0.199928107** | **34** | **5.3607** | 30-slot confirmation; 40–50 SOL graduation band |
 | 17 | +0.042285575 | 34 | 6.1678 | 80% graduation target, tighter stop, longer hold |
 
-Trial 16 was restored and graded again with stress. All intermediate results are
+Trial 16 was restored and graded again with 20 stress copies (two workers).
+The median was -0.060751210 SOL, p10 -0.256308223 SOL, p90 +0.131616938 SOL;
+15/20 copies lost money and none failed execution. Dev exceeded 18/20 copies.
+The top three dev coins account for 78.2779% of positive gains; removing them
+leaves -0.472016284 SOL. The kit warns about dev optimism and the high loss rate.
+This is not robust out-of-sample evidence of an edge.
+
+All intermediate results are
 summarized in `evaluation/tuning.json`. The positive dev score is below the user's
 +0.5205 SOL comparison target. Reserve-band selection used this very dev window;
 this is in-sample selection and can overfit. High concentration and stress losses
